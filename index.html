@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sentence Library</title>
+  
+  <!-- Firebase SDK (Compat Version) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    /* --- CSS Variables & Design System --- */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --transition-base: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      
+      /* Colors - Light Theme Default */
+      --bg-app: #F3F4F6;
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-hover: rgba(255, 255, 255, 0.95);
+      --border-card: rgba(229, 231, 235, 0.5);
+      --color-primary: #6366F1;
+      --color-primary-light: rgba(99, 102, 241, 0.1);
+      --color-text: #111827;
+      --color-muted: #6B7280;
+      --color-success: #10B981;
+      --color-warning: #F59E0B;
+      --bg-nav: rgba(255, 255, 255, 0.85);
+      --backdrop-blur: blur(16px);
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+      --tag-bg: rgba(99, 102, 241, 0.1);
+      --tag-text: #4F46E5;
+      
+      /* Font Sizes */
+      --text-sentence-small: 0.9rem;
+      --text-sentence-medium: 1.05rem;
+      --text-sentence-large: 1.25rem;
+    }
+
+    /* Colors - Dark Theme Override */
+    [data-theme="dark"] {
+      --bg-app: #111827;
+      --bg-card: rgba(31, 41, 55, 0.75);
+      --bg-card-hover: rgba(31, 41, 55, 0.9);
+      --border-card: rgba(55, 65, 81, 0.4);
+      --color-text: #F9FAFB;
+      --color-muted: #9CA3AF;
+      --bg-nav: rgba(17, 24, 39, 0.85);
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+      --tag-bg: rgba(99, 102, 241, 0.2);
+      --tag-text: #A5B4FC;
+    }
+
+    /* --- Base Reset --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--color-text);
+      line-height: 1.6;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* --- UI Components (Glassmorphism) --- */
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: var(--backdrop-blur);
+      -webkit-backdrop-filter: var(--backdrop-blur);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition-base);
+    }
+
+    /* --- Header --- */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-top: 8px;
+    }
+
+    .app-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, var(--color-primary), #A5B4FC);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .theme-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--color-text);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-base);
+    }
+    .theme-toggle-btn:hover {
+      background-color: var(--border-card);
+    }
+
+    /* --- Form Elements --- */
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 14px;
+      color: var(--color-text);
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      transition: var(--transition-base);
+      outline: none;
+    }
+    [data-theme="dark"] textarea {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    textarea:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    /* Form Controls Grid */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--color-primary);
+    }
+
+    .select-wrapper select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--color-text);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      transition: var(--transition-base);
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+    .btn-primary:disabled {
+      background: var(--color-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    /* --- Search & Filter Bar --- */
+    .filter-section {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search-input-wrapper {
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--color-text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--color-primary);
+    }
+    .search-input:disabled {
+      background: rgba(0, 0, 0, 0.05);
+      cursor: not-allowed;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+      color: var(--color-text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    /* --- Card List & Item Cards --- */
+    .sentences-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sentence-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition-base);
+    }
+    .sentence-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .sentence-text {
+      line-height: 1.7;
+      margin-bottom: 12px;
+      padding-right: 28px;
+      word-break: break-all;
+    }
+    .size-small { font-size: var(--text-sentence-small); }
+    .size-medium { font-size: var(--text-sentence-medium); }
+    .size-large { font-size: var(--text-sentence-large); }
+
+    /* Duplicate count badge style */
+    .count-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--color-warning);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .fav-toggle-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--color-muted);
+      transition: var(--transition-base);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fav-toggle-btn.active {
+      color: var(--color-warning);
+    }
+    .fav-toggle-btn:disabled {
+      cursor: not-allowed;
+    }
+    .fav-toggle-btn svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    /* Category Tag Styling */
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .category-tag {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      border: 1px solid rgba(99, 102, 241, 0.15);
+      user-select: none;
+    }
+
+    .card-footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border-card);
+      padding-top: 10px;
+    }
+
+    .card-date {
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+
+    .edit-tag-btn {
+      background: none;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Inline categories multiselect */
+    .inline-edit-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-card);
+      display: none;
+    }
+    .inline-edit-panel.active {
+      display: block;
+    }
+
+    .edit-dropdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 480px) {
+      .edit-dropdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .checkbox-chip {
+      display: block;
+      position: relative;
+    }
+    .checkbox-chip input {
+      position: absolute;
+      opacity: 0;
+      cursor: pointer;
+      height: 0;
+      width: 0;
+    }
+    .checkbox-chip span {
+      display: block;
+      padding: 6px 4px;
+      border-radius: 8px;
+      background: var(--bg-app);
+      color: var(--color-muted);
+      font-size: 0.75rem;
+      text-align: center;
+      border: 1px solid var(--border-card);
+      cursor: pointer;
+      user-select: none;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .checkbox-chip input:checked ~ span {
+      background: var(--color-primary-light);
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+    .checkbox-chip input:disabled ~ span {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* --- Views Switching --- */
+    .app-view {
+      display: none;
+    }
+    .app-view.active {
+      display: block;
+    }
+
+    /* --- Navigation Bar --- */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-nav);
+      backdrop-filter: var(--backdrop-blur);
+      -webkit-backdrop-filter: var(--backdrop-blur);
+      border-top: 1px solid var(--border-card);
+      height: 64px;
+      padding-bottom: env(safe-area-inset-bottom);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 100;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--color-muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      gap: 4px;
+      width: 33.33%;
+      height: 100%;
+      transition: var(--transition-base);
+    }
+    .nav-item svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+    }
+    .nav-item.active {
+      color: var(--color-primary);
+    }
+
+    /* --- Modals / Overlays --- */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(10px);
+      transition: var(--transition-base);
+    }
+    .modal-overlay.active .modal-content {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .modal-description {
+      font-size: 0.9rem;
+      color: var(--color-muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: none;
+      border: 1px solid var(--border-card);
+      color: var(--color-text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: #EF4444;
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Learning UI / Word Selection Chips */
+    .learning-chips-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 140px;
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .word-select-chip {
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-card);
+      font-size: 0.8rem;
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition-base);
+    }
+    .word-select-chip.selected {
+      background: var(--color-success);
+      color: white;
+      border-color: var(--color-success);
+    }
+    .custom-input-box {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-app);
+      color: var(--color-text);
+      margin-bottom: 18px;
+      outline: none;
+      font-size: 0.9rem;
+    }
+
+    /* Settings view details */
+    .settings-group-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      border-left: 4px solid var(--color-primary);
+      padding-left: 8px;
+    }
+    .settings-subtext {
+      font-size: 0.8rem;
+      color: var(--color-muted);
+      margin-top: -6px;
+      margin-bottom: 14px;
+    }
+
+    .dict-list-wrapper {
+      max-height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 8px;
+      background: rgba(0, 0, 0, 0.05);
+      margin-bottom: 12px;
+    }
+    .dict-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-card);
+    }
+    .dict-item-row:last-child {
+      border-bottom: none;
+    }
+    .dict-word-lbl {
+      font-size: 0.85rem;
+    }
+    .dict-del-btn {
+      background: none;
+      border: none;
+      color: #EF4444;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 185, 129, 0.95);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 2000;
+      display: none;
+    }
+    
+    .empty-placeholder {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--color-muted);
+    }
+    .empty-placeholder svg {
+      width: 48px;
+      height: 48px;
+      stroke: var(--color-muted);
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- HEADER -->
+    <header class="app-header">
+      <h1 class="app-title">Sentence Library</h1>
+      <button class="theme-toggle-btn" id="theme-toggle" aria-label="テーマ切替">
+        <svg id="theme-icon-light" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg id="theme-icon-dark" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </header>
+
+    <!-- ================= HOME VIEW ================= -->
+    <main class="app-view active" id="view-home">
+      
+      <!-- Input Section -->
+      <section class="glass-panel">
+        <textarea id="text-input" placeholder="ここに文章を入力してください" disabled></textarea>
+        
+        <div class="controls-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="split-comma-chk">
+            <span>「、」でも区切る</span>
+          </label>
+          
+          <label class="checkbox-label">
+            <input type="checkbox" id="dedup-chk" checked>
+            <span>重複文を除外する</span>
+          </label>
+          
+          <div class="select-wrapper">
+            <select id="size-selector-home" aria-label="文字サイズ">
+              <option value="size-small">小</option>
+              <option value="size-medium" selected>中</option>
+              <option value="size-large">大</option>
+            </select>
+          </div>
+        </div>
+        
+        <button class="btn-primary" id="split-btn" style="margin-top: 14px;" disabled>
+          分割する
+        </button>
+      </section>
+
+      <!-- Search & Filters -->
+      <section class="filter-section">
+        <div class="search-input-wrapper">
+          <input type="search" class="search-input" id="search-home" placeholder="文章を検索">
+        </div>
+        <div>
+          <select class="filter-select" id="cat-filter-home" aria-label="カテゴリー検索">
+            <!-- Dynamically Loaded -->
+          </select>
+        </div>
+      </section>
+
+      <!-- Sentences List -->
+      <section id="list-home" class="sentences-list">
+        <!-- Card items injection -->
+      </section>
+
+    </main>
+
+    <!-- ================= FAVORITES VIEW ================= -->
+    <main class="app-view" id="view-favorites">
+      
+      <!-- Search & Filters -->
+      <section class="filter-section">
+        <div class="search-input-wrapper">
+          <input type="search" class="search-input" id="search-fav" placeholder="お気に入りを検索">
+        </div>
+        <div>
+          <select class="filter-select" id="cat-filter-fav" aria-label="カテゴリー検索">
+            <!-- Dynamically Loaded -->
+          </select>
+        </div>
+      </section>
+
+      <!-- Favorites Sentences List -->
+      <section id="list-favorites" class="sentences-list">
+        <!-- Card items injection -->
+      </section>
+
+    </main>
+
+    <!-- ================= SETTINGS VIEW ================= -->
+    <main class="app-view" id="view-settings">
+      
+      <!-- Font Size / App Setting -->
+      <section class="glass-panel">
+        <h2 class="settings-group-title">表示設定</h2>
+        <div class="controls-row" style="margin-top: 0; flex-direction: column; align-items: flex-start; gap: 14px;">
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <span>フォントサイズ</span>
+            <div class="select-wrapper">
+              <select id="size-selector-setting">
+                <option value="size-small">小</option>
+                <option value="size-medium" selected>中</option>
+                <option value="size-large">大</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <span>表示オプション</span>
+            <label class="checkbox-label">
+              <input type="checkbox" id="dedup-chk-setting" checked>
+              <span>重複文を除外する</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Learning Dictionary Management -->
+      <section class="glass-panel">
+        <h2 class="settings-group-title">学習辞書管理</h2>
+        <p class="settings-subtext">カテゴリーごとの自動推論キーワードを管理します。</p>
+        
+        <div class="select-wrapper" style="margin-bottom: 12px;">
+          <select id="dict-cat-selector" style="width:100%;">
+            <!-- Loaded categories -->
+          </select>
+        </div>
+
+        <div class="dict-list-wrapper" id="dict-words-list">
+          <!-- Keyword lists injected here -->
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="new-keyword-input" class="search-input" style="flex: 1;" placeholder="新しいキーワード" disabled>
+          <button class="btn-primary" id="add-keyword-btn" style="width: auto; padding: 10px 16px; box-shadow: none;" disabled>
+            追加
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM FIXED NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-target="view-home">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>ホーム</span>
+      </button>
+      <button class="nav-item" data-target="view-favorites">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        <span>お気に入り</span>
+      </button>
+      <button class="nav-item" data-target="view-settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>設定</span>
+      </button>
+    </nav>
+
+    <!-- TOAST POPUP NOTIFICATION -->
+    <div class="toast-container" id="toast-notif"></div>
+
+    <!-- ================= MODAL OVERLAYS ================= -->
+    
+    <!-- Explicit User-Triggered Login Modal -->
+    <div class="modal-overlay" id="modal-login">
+      <div class="modal-content" style="text-align: center; padding: 30px 20px;">
+        <h3 class="modal-header" style="font-size: 1.4rem; margin-bottom: 8px;">Sentence Library</h3>
+        <p class="modal-description" style="margin-bottom: 24px;">本アプリを利用するには、Googleアカウントでのログインが必要です。</p>
+        <button class="btn-primary" id="login-btn" style="box-shadow: var(--shadow-md);">
+          Googleアカウントでログイン
+        </button>
+      </div>
+    </div>
+
+    <!-- Confirm Remove Favorite Modal -->
+    <div class="modal-overlay" id="modal-remove-fav">
+      <div class="modal-content">
+        <h3 class="modal-header">お気に入りから削除しますか？</h3>
+        <p class="modal-description">この文章はお気に入りのリストから除外されますが、データベースからは削除されません。</p>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="fav-cancel-btn">キャンセル</button>
+          <button class="btn-danger" id="fav-confirm-btn">削除する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart Auto-Learning Modal -->
+    <div class="modal-overlay" id="modal-auto-learn">
+      <div class="modal-content">
+        <h3 class="modal-header" id="learning-modal-title">自動学習の候補</h3>
+        <p class="modal-description">追加されたカテゴリーに対する特徴語を選択し、自動判定辞書に追加できます。（タップして選択）</p>
+        
+        <div class="learning-chips-group" id="learning-word-chips">
+          <!-- Dynamic word chips -->
+        </div>
+        
+        <input type="text" class="custom-input-box" id="learning-custom-word" placeholder="手動で別の単語を追加登録する場合は入力">
+
+        <div class="modal-footer">
+          <button class="btn-secondary" id="learning-skip-btn">スキップ</button>
+          <button class="btn-primary" id="learning-save-btn" style="width: auto; padding: 10px 16px; box-shadow: none;">学習する</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    // --- Firebase Configuration ---
+    // ★ご自身のFirebaseプロジェクトの設定情報に書き換えてください
+    const firebaseConfig = {
+      apiKey: "ここに入れる",
+      authDomain: "ここに入れる",
+      projectId: "ここに入れる",
+      storageBucket: "ここに入れる",
+      messagingSenderId: "ここに入れる",
+      appId: "ここに入れる"
+    };
+
+    // ★ご自身のオーナーアカウントのUIDをここに設定します
+    const OWNER_UID = "ここにあなたのUID";
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // --- 1. Constant Application Definitions ---
+    const CATEGORIES = [
+      '歩く', '泣く', '怒る', '喜ぶ', '驚く', '会話', '恋愛', 
+      '戦闘', '夜', '朝', '学校', '家', '雨', '移動', '説明', 'その他'
+    ];
+
+    const INITIAL_DICTIONARY = {
+      '歩く': ['歩く', '歩いた', '歩いて', '散歩', '進む', '向かう', '走る', '移動'],
+      '泣く': ['涙', '泣く', '泣いた', '号泣', 'すすり泣く', '嗚煙'],
+      '怒る': ['怒る', '激怒', '腹が立つ', '怒鳴る', '苛立つ'],
+      '喜ぶ': ['喜ぶ', '笑顔', '嬉しい', '歓喜', '微笑む'],
+      '驚く': ['驚く', 'びっくり', '仰天', '目を見開く'],
+      '会話': ['言った', '話した', '尋ねた', '答えた', '叫んだ'],
+      '恋愛': ['好き', '恋', '愛', 'キス', '抱きしめる'],
+      '戦闘': ['戦う', '攻撃', '殴る', '剣', '銃', '敵'],
+      '夜': ['夜', '深夜', '月', '暗闇'],
+      '朝': ['朝', '早朝', '日の出'],
+      '学校': ['学校', '教室', '先生', '生徒', '校門'],
+      '家': ['家', '自宅', '部屋', 'リビング', '玄関'],
+      '雨': ['雨', '豪雨', '小雨', '傘'],
+      '移動': ['電車', 'バス', '車', '駅', '飛行機'],
+      '説明': ['つまり', '例えば', '要するに', '解説', '説明']
+    };
+
+    // --- 2. Database Wrapper Class (Cloud Firestore) ---
+    class LibraryDatabase {
+      constructor() {
+        this.firestore = db;
+      }
+
+      init() {
+        return Promise.resolve();
+      }
+
+      // 辞書の初期シードデータを投入（未ログインまたは一般ユーザーはスキップ）
+      async seedDictionary(ownerUid) {
+        if (!ownerUid) return;
+        const snapshot = await this.firestore.collection('dictionary').limit(1).get();
+        if (!snapshot.empty) return;
+
+        const batch = this.firestore.batch();
+        for (const [category, words] of Object.entries(INITIAL_DICTIONARY)) {
+          for (const word of words) {
+            const docRef = this.firestore.collection('dictionary').doc();
+            batch.set(docRef, { category, word, ownerUid });
+          }
+        }
+        await batch.commit();
+      }
+
+      // 全ての判定ワードを取得
+      async getDictionary() {
+        const snapshot = await this.firestore.collection('dictionary').get();
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      // 辞書への追加
+      async addDictionaryWord(category, word, ownerUid) {
+        const docRef = await this.firestore.collection('dictionary').add({ category, word, ownerUid });
+        return docRef.id;
+      }
+
+      // 辞書の削除
+      async removeDictionaryWord(id) {
+        await this.firestore.collection('dictionary').doc(id).delete();
+      }
+
+      // 分割された文章の一括追加
+      async addSentences(sentencesBatch, ownerUid) {
+        const batch = this.firestore.batch();
+        sentencesBatch.forEach(item => {
+          const docRef = this.firestore.collection('sentences').doc();
+          batch.set(docRef, {
+            text: item.text,
+            categories: item.categories,
+            isFavorite: item.isFavorite,
+            createdAt: item.createdAt,
+            ownerUid: ownerUid
+          });
+        });
+        await batch.commit();
+      }
+
+      // 文章の全件ロード
+      async getAllSentences() {
+        const snapshot = await this.firestore.collection('sentences').get();
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }
+
+      // 文書単位の部分更新
+      async updateSentence(id, updateData) {
+        await this.firestore.collection('sentences').doc(id).update(updateData);
+      }
+    }
+
+    // --- 3. App Controller State ---
+    const App = {
+      db: new LibraryDatabase(),
+      loadedSentences: [],
+      currentTab: 'view-home',
+      fontSizeClass: 'size-medium',
+      deduplicateEnabled: true,
+      
+      // Firebase User States
+      currentUser: null,
+      isOwner: false,
+
+      limitHome: 30,
+      limitFav: 30,
+
+      pendingFavAction: null,
+      pendingLearnAction: null,
+
+      async init() {
+        await this.db.init();
+        
+        // Restore Theme Preference
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        this.updateThemeIcon(savedTheme);
+
+        // Restore Font Size Preference
+        const savedFontSize = localStorage.getItem('fontSize') || 'size-medium';
+        this.fontSizeClass = savedFontSize;
+        document.getElementById('size-selector-home').value = savedFontSize;
+        document.getElementById('size-selector-setting').value = savedFontSize;
+
+        // Restore Deduplication Preference
+        const savedDedup = localStorage.getItem('deduplicate') !== 'false';
+        this.deduplicateEnabled = savedDedup;
+        document.getElementById('dedup-chk').checked = savedDedup;
+        document.getElementById('dedup-chk-setting').checked = savedDedup;
+
+        // Populate Category Dropdowns
+        this.populateDropdowns();
+
+        // Register Event Handlers
+        this.registerEvents();
+
+        // Setup Authentication state listener
+        this.setupAuth();
+      },
+
+      setupAuth() {
+        auth.onAuthStateChanged(async (user) => {
+          const loginModal = document.getElementById('modal-login');
+          if (user) {
+            this.currentUser = user;
+            this.isOwner = (user.uid === OWNER_UID);
+            console.log("ログイン成功:", user.uid);
+
+            // ログイン用のモーダル表示を解除
+            if (loginModal) loginModal.classList.remove('active');
+
+            // UIの権限制御
+            this.applyPermission();
+
+            if (this.isOwner) {
+              await this.db.seedDictionary(this.currentUser.uid);
+            }
+            
+            // ログイン完了後にデータをロード・表示
+            await this.reloadData();
+          } else {
+            this.currentUser = null;
+            this.isOwner = false;
+            console.log("未ログイン: ログイン操作を促します。");
+            
+            // ログインが必要なため壁紙（モーダル）をアクティブ化
+            if (loginModal) loginModal.classList.add('active');
+          }
+        });
+
+        // ログインボタンの能動的なクリック処理（ポップアップブロック回避）
+        const loginBtn = document.getElementById('login-btn');
+        if (loginBtn) {
+          loginBtn.addEventListener('click', () => {
+            auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+              .then(() => {
+                this.showToast("ログインしました。");
+              })
+              .catch(err => {
+                console.error("サインインエラー:", err);
+                if (err.code === 'auth/popup-blocked') {
+                  this.showToast("ポップアップがブロックされました。ブラウザのポップアップを許可してください。", "warning");
+                } else if (err.code !== 'auth/popup-closed-by-user') {
+                  this.showToast("ログインに失敗しました。", "warning");
+                }
+              });
+          });
+        }
+      },
+
+      applyPermission() {
+        const isOwner = this.isOwner;
+
+        // 静的なコントロール要素の無効化/有効化
+        const textInput = document.getElementById('text-input');
+        if (textInput) textInput.disabled = !isOwner;
+
+        const splitBtn = document.getElementById('split-btn');
+        if (splitBtn) splitBtn.disabled = !isOwner;
+
+        const newKeywordInput = document.getElementById('new-keyword-input');
+        if (newKeywordInput) newKeywordInput.disabled = !isOwner;
+
+        const addKeywordBtn = document.getElementById('add-keyword-btn');
+        if (addKeywordBtn) addKeywordBtn.disabled = !isOwner;
+
+        if (!isOwner) {
+          console.log("閲覧モード（編集不可）");
+        } else {
+          console.log("管理者モード（編集可能）");
+        }
+      },
+
+      async reloadData() {
+        this.loadedSentences = await this.db.getAllSentences();
+        this.loadedSentences.sort((a, b) => b.createdAt - a.createdAt);
+        this.renderHomeList();
+        this.renderFavList();
+        this.updateSettingDictList();
+      },
+
+      // --- 4. Event Binding System ---
+      registerEvents() {
+        document.querySelectorAll('.bottom-nav .nav-item').forEach(button => {
+          button.addEventListener('click', (e) => {
+            const target = button.getAttribute('data-target');
+            this.switchView(target);
+          });
+        });
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+          const currentTheme = document.documentElement.getAttribute('data-theme');
+          const targetTheme = currentTheme === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', targetTheme);
+          localStorage.setItem('theme', targetTheme);
+          this.updateThemeIcon(targetTheme);
+        });
+
+        const changeFontSize = (e) => {
+          this.fontSizeClass = e.target.value;
+          localStorage.setItem('fontSize', this.fontSizeClass);
+          document.getElementById('size-selector-home').value = this.fontSizeClass;
+          document.getElementById('size-selector-setting').value = this.fontSizeClass;
+          this.renderHomeList();
+          this.renderFavList();
+        };
+        document.getElementById('size-selector-home').addEventListener('change', changeFontSize);
+        document.getElementById('size-selector-setting').addEventListener('change', changeFontSize);
+
+        const toggleDeduplication = (e) => {
+          const isChecked = e.target.checked;
+          this.deduplicateEnabled = isChecked;
+          localStorage.setItem('deduplicate', isChecked ? 'true' : 'false');
+          document.getElementById('dedup-chk').checked = isChecked;
+          document.getElementById('dedup-chk-setting').checked = isChecked;
+          
+          this.limitHome = 30;
+          this.limitFav = 30;
+          this.renderHomeList();
+          this.renderFavList();
+        };
+        document.getElementById('dedup-chk').addEventListener('change', toggleDeduplication);
+        document.getElementById('dedup-chk-setting').addEventListener('change', toggleDeduplication);
+
+        document.getElementById('split-btn').addEventListener('click', () => this.handleTextSplit());
+
+        document.getElementById('search-home').addEventListener('input', () => {
+          this.limitHome = 30;
+          this.renderHomeList();
+        });
+        document.getElementById('cat-filter-home').addEventListener('change', () => {
+          this.limitHome = 30;
+          this.renderHomeList();
+        });
+        document.getElementById('search-fav').addEventListener('input', () => {
+          this.limitFav = 30;
+          this.renderFavList();
+        });
+        document.getElementById('cat-filter-fav').addEventListener('change', () => {
+          this.limitFav = 30;
+          this.renderFavList();
+        });
+
+        window.addEventListener('scroll', () => {
+          const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+          if (scrollTop + clientHeight >= scrollHeight - 120) {
+            if (this.currentTab === 'view-home') {
+              this.loadMoreHome();
+            } else if (this.currentTab === 'view-favorites') {
+              this.loadMoreFav();
+            }
+          }
+        });
+
+        document.getElementById('dict-cat-selector').addEventListener('change', () => this.updateSettingDictList());
+        document.getElementById('add-keyword-btn').addEventListener('click', () => this.handleAddKeyword());
+
+        document.getElementById('fav-cancel-btn').addEventListener('click', () => this.closeFavModal(false));
+        document.getElementById('fav-confirm-btn').addEventListener('click', () => this.closeFavModal(true));
+        
+        document.getElementById('learning-skip-btn').addEventListener('click', () => this.closeLearningModal(false));
+        document.getElementById('learning-save-btn').addEventListener('click', () => this.closeLearningModal(true));
+      },
+
+      switchView(viewId) {
+        this.currentTab = viewId;
+        document.querySelectorAll('.app-view').forEach(view => {
+          view.classList.toggle('active', view.id === viewId);
+        });
+        document.querySelectorAll('.bottom-nav .nav-item').forEach(nav => {
+          nav.classList.toggle('active', nav.getAttribute('data-target') === viewId);
+        });
+        window.scrollTo({ top: 0 });
+      },
+
+      updateThemeIcon(theme) {
+        document.getElementById('theme-icon-light').style.display = theme === 'light' ? 'none' : 'block';
+        document.getElementById('theme-icon-dark').style.display = theme === 'light' ? 'block' : 'none';
+      },
+
+      populateDropdowns() {
+        const catFilterHome = document.getElementById('cat-filter-home');
+        const catFilterFav = document.getElementById('cat-filter-fav');
+        const dictCatSelector = document.getElementById('dict-cat-selector');
+
+        let selectOptions = `<option value="all">すべて</option>`;
+        let listOptions = '';
+        CATEGORIES.forEach(c => {
+          selectOptions += `<option value="${c}">${c}</option>`;
+          listOptions += `<option value="${c}">${c}</option>`;
+        });
+
+        catFilterHome.innerHTML = selectOptions;
+        catFilterFav.innerHTML = selectOptions;
+        dictCatSelector.innerHTML = listOptions;
+      },
+
+      showToast(message, type = 'success') {
+        const toast = document.getElementById('toast-notif');
+        toast.textContent = message;
+        toast.style.background = type === 'success' ? 'rgba(16, 185, 129, 0.95)' : 'rgba(245, 158, 11, 0.95)';
+        toast.style.display = 'block';
+        setTimeout(() => {
+          toast.style.display = 'none';
+        }, 2200);
+      },
+
+      normalizeText(text) {
+        if (!text) return '';
+        return text
+          .trim()
+          .replace(/\r?\n/g, ' ')
+          .replace(/　/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      },
+
+      async handleTextSplit() {
+        if (!this.isOwner || !this.currentUser) {
+          this.showToast('管理者のみ分割・登録が可能です。', 'warning');
+          return;
+        }
+
+        const textInput = document.getElementById('text-input').value;
+        if (!textInput.trim()) {
+          this.showToast('文章を入力してください。', 'warning');
+          return;
+        }
+
+        const splitByComma = document.getElementById('split-comma-chk').checked;
+        const delimiterRegex = splitByComma ? /[。、]/ : /[。]/;
+        const rawSegments = [];
+        let currentSegment = '';
+        let insideQuote = 0;
+
+        for (let i = 0; i < textInput.length; i++) {
+          const char = textInput[i];
+          currentSegment += char;
+
+          if (char === '「') {
+            insideQuote++;
+          } else if (char === '」') {
+            if (insideQuote > 0) insideQuote--;
+          }
+
+          if (insideQuote === 0 && delimiterRegex.test(char)) {
+            rawSegments.push(currentSegment);
+            currentSegment = '';
+          }
+        }
+        if (currentSegment.trim()) {
+          rawSegments.push(currentSegment);
+        }
+        
+        const preparedItems = [];
+        const dictionary = await this.db.getDictionary();
+        const now = Date.now();
+
+        rawSegments.forEach(segment => {
+          const normalized = this.normalizeText(segment);
+          if (!normalized) return;
+
+          const detectedCategories = new Set();
+          dictionary.forEach(entry => {
+            if (normalized.includes(entry.word)) {
+              detectedCategories.add(entry.category);
+            }
+          });
+
+          if (detectedCategories.size === 0) {
+            detectedCategories.add('その他');
+          }
+
+          preparedItems.push({
+            text: normalized,
+            categories: Array.from(detectedCategories),
+            isFavorite: false,
+            createdAt: now
+          });
+        });
+
+        if (preparedItems.length === 0) {
+          this.showToast('分割できる文章がありませんでした。', 'warning');
+          return;
+        }
+
+        await this.db.addSentences(preparedItems, this.currentUser.uid);
+        document.getElementById('text-input').value = '';
+        this.showToast(`${preparedItems.length}件の文に分割保存しました。`);
+        
+        await this.reloadData();
+      },
+
+      processDeduplication(items) {
+        if (!this.deduplicateEnabled) {
+          return items.map(item => ({ ...item, displayCount: 1 }));
+        }
+
+        const map = new Map();
+        items.forEach(item => {
+          const key = item.text;
+          if (map.has(key)) {
+            const existing = map.get(key);
+            existing.displayCount += 1;
+            if (item.isFavorite) {
+              existing.isFavorite = true;
+            }
+            if (item.createdAt > existing.createdAt) {
+              existing.createdAt = item.createdAt;
+            }
+            const unionCategories = new Set([...existing.categories, ...item.categories]);
+            existing.categories = Array.from(unionCategories);
+          } else {
+            map.set(key, { ...item, displayCount: 1 });
+          }
+        });
+
+        return Array.from(map.values());
+      },
+
+      renderHomeList() {
+        const listEl = document.getElementById('list-home');
+        const query = document.getElementById('search-home').value.toLowerCase().trim();
+        const categoryFilter = document.getElementById('cat-filter-home').value;
+
+        const filtered = this.loadedSentences.filter(item => {
+          const matchQuery = !query || item.text.toLowerCase().includes(query) || item.categories.some(c => c.toLowerCase().includes(query));
+          const matchCategory = categoryFilter === 'all' || item.categories.includes(categoryFilter);
+          return matchQuery && matchCategory;
+        });
+
+        const processed = this.processDeduplication(filtered);
+
+        if (processed.length === 0) {
+          listEl.innerHTML = this.getEmptyStateMarkup();
+          return;
+        }
+
+        const subset = processed.slice(0, this.limitHome);
+        listEl.innerHTML = subset.map(item => this.compileCardHTML(item)).join('');
+      },
+
+      renderFavList() {
+        const listEl = document.getElementById('list-favorites');
+        const query = document.getElementById('search-fav').value.toLowerCase().trim();
+        const categoryFilter = document.getElementById('cat-filter-fav').value;
+
+        const filtered = this.loadedSentences.filter(item => {
+          if (!item.isFavorite) return false;
+          const matchQuery = !query || item.text.toLowerCase().includes(query) || item.categories.some(c => c.toLowerCase().includes(query));
+          const matchCategory = categoryFilter === 'all' || item.categories.includes(categoryFilter);
+          return matchQuery && matchCategory;
+        });
+
+        const processed = this.processDeduplication(filtered);
+
+        if (processed.length === 0) {
+          listEl.innerHTML = this.getEmptyStateMarkup();
+          return;
+        }
+
+        const subset = processed.slice(0, this.limitFav);
+        listEl.innerHTML = subset.map(item => this.compileCardHTML(item)).join('');
+      },
+
+      compileCardHTML(item) {
+        const isFavClass = item.isFavorite ? 'active' : '';
+        const tagsHTML = item.categories.map(cat => `<span class="category-tag">${cat}</span>`).join('');
+        const formattedDate = new Date(item.createdAt).toLocaleDateString('ja-JP', {
+          year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+
+        const countBadgeHTML = (this.deduplicateEnabled && item.displayCount > 1) 
+          ? `<div class="count-badge">出現回数：${item.displayCount}</div>` 
+          : '';
+
+        // 管理者権限による「お気に入りボタン」の無効化処理
+        const favDisabledAttr = this.isOwner ? '' : 'disabled';
+
+        // 管理者権限による「カテゴリー編集用のチェックボックスチップ」の無効化処理
+        const chipsHTML = CATEGORIES.map(cat => {
+          const isChecked = item.categories.includes(cat) ? 'checked' : '';
+          const chipDisabledAttr = this.isOwner ? '' : 'disabled';
+          return `
+            <label class="checkbox-chip">
+              <input type="checkbox" data-cat="${cat}" ${isChecked} ${chipDisabledAttr} onchange="App.handleInlineCategoryChange(event, '${item.id}')">
+              <span>${cat}</span>
+            </label>
+          `;
+        }).join('');
+
+        // 管理者のみカテゴリー変更ボタンを表示
+        const editButtonHTML = this.isOwner ? `
+          <button class="edit-tag-btn" onclick="App.toggleInlinePanel('${item.id}')">
+            カテゴリー変更
+          </button>
+        ` : '';
+
+        return `
+          <div class="sentence-card" id="card-${item.id}">
+            <button class="fav-toggle-btn ${isFavClass}" ${favDisabledAttr} onclick="App.handleFavToggle('${item.id}')" aria-label="お気に入り登録">
+              <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </button>
+            <p class="sentence-text ${this.fontSizeClass}">${this.escapeHtml(item.text)}</p>
+            
+            ${countBadgeHTML}
+            
+            <div class="tags-list" id="card-tags-${item.id}">
+              ${tagsHTML}
+            </div>
+            <div class="card-footer-actions">
+              <span class="card-date">${formattedDate}</span>
+              ${editButtonHTML}
+            </div>
+            
+            <div class="inline-edit-panel" id="edit-panel-${item.id}">
+              <div class="edit-dropdown-grid">
+                ${chipsHTML}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      getEmptyStateMarkup() {
+        return `
+          <div class="empty-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <p>文章が見つかりませんでした。</p>
+          </div>
+        `;
+      },
+
+      loadMoreHome() {
+        if (this.limitHome < this.loadedSentences.length) {
+          this.limitHome += 30;
+          this.renderHomeList();
+        }
+      },
+
+      loadMoreFav() {
+        const favCount = this.loadedSentences.filter(i => i.isFavorite).length;
+        if (this.limitFav < favCount) {
+          this.limitFav += 30;
+          this.renderFavList();
+        }
+      },
+
+      toggleInlinePanel(id) {
+        if (!this.isOwner) return;
+        const panel = document.getElementById(`edit-panel-${id}`);
+        if (panel) {
+          panel.classList.toggle('active');
+        }
+      },
+
+      async handleFavToggle(id) {
+        if (!this.isOwner) {
+          this.showToast('管理者のみお気に入りの変更が可能です。', 'warning');
+          return;
+        }
+
+        const item = this.loadedSentences.find(s => s.id === id);
+        if (!item) return;
+
+        if (item.isFavorite) {
+          this.pendingFavAction = item;
+          document.getElementById('modal-remove-fav').classList.add('active');
+        } else {
+          const targetText = item.text;
+          const batch = this.db.firestore.batch();
+
+          this.loadedSentences.forEach(s => {
+            if (s.text === targetText) {
+              s.isFavorite = true;
+              const docRef = this.db.firestore.collection('sentences').doc(s.id);
+              batch.update(docRef, { isFavorite: true });
+            }
+          });
+
+          await batch.commit();
+          
+          this.showToast('お気に入りに登録しました。');
+          this.renderHomeList();
+          this.renderFavList();
+        }
+      },
+
+      async closeFavModal(shouldRemove) {
+        document.getElementById('modal-remove-fav').classList.remove('active');
+        if (shouldRemove && this.pendingFavAction) {
+          const targetText = this.pendingFavAction.text;
+          const batch = this.db.firestore.batch();
+
+          this.loadedSentences.forEach(s => {
+            if (s.text === targetText) {
+              s.isFavorite = false;
+              const docRef = this.db.firestore.collection('sentences').doc(s.id);
+              batch.update(docRef, { isFavorite: false });
+            }
+          });
+
+          await batch.commit();
+
+          this.showToast('お気に入りから削除しました。');
+          this.renderHomeList();
+          this.renderFavList();
+        }
+        this.pendingFavAction = null;
+      },
+
+      async handleInlineCategoryChange(event, sentenceId) {
+        if (!this.isOwner) {
+          this.showToast('管理者のみカテゴリー変更が可能です。', 'warning');
+          event.target.checked = !event.target.checked; // 状態を元に戻す
+          return;
+        }
+
+        const item = this.loadedSentences.find(s => s.id === sentenceId);
+        if (!item) return;
+
+        const checkbox = event.target;
+        const categoryChanged = checkbox.getAttribute('data-cat');
+        const isChecked = checkbox.checked;
+
+        const previousCategories = [...item.categories];
+        let nextCategories = [];
+
+        if (isChecked) {
+          nextCategories = [...previousCategories, categoryChanged];
+          if (categoryChanged !== 'その他') {
+            nextCategories = nextCategories.filter(c => c !== 'その他');
+          }
+        } else {
+          nextCategories = previousCategories.filter(c => c !== categoryChanged);
+          if (nextCategories.length === 0) {
+            nextCategories.push('その他');
+          }
+        }
+
+        item.categories = nextCategories;
+        await this.db.updateSentence(item.id, { categories: nextCategories });
+
+        const tagsContainer = document.getElementById(`card-tags-${sentenceId}`);
+        if (tagsContainer) {
+          tagsContainer.innerHTML = item.categories.map(cat => `<span class="category-tag">${cat}</span>`).join('');
+        }
+
+        const targetText = item.text;
+        const batch = this.db.firestore.batch();
+        this.loadedSentences.forEach(s => {
+          if (s.text === targetText && s.id !== item.id) {
+            s.categories = [...item.categories];
+            const docRef = this.db.firestore.collection('sentences').doc(s.id);
+            batch.update(docRef, { categories: s.categories });
+          }
+        });
+        await batch.commit();
+
+        if (isChecked && categoryChanged !== 'その他') {
+          this.triggerAutoLearning(item.text, categoryChanged);
+        } else {
+          this.renderHomeList();
+          this.renderFavList();
+        }
+      },
+
+      triggerAutoLearning(sentenceText, newCategory) {
+        if (!this.isOwner) return;
+        const modal = document.getElementById('modal-auto-learn');
+        const titleEl = document.getElementById('learning-modal-title');
+        const chipsContainer = document.getElementById('learning-word-chips');
+        const customInput = document.getElementById('learning-custom-word');
+
+        titleEl.textContent = `学習辞書への登録: 「${newCategory}」`;
+        customInput.value = '';
+        chipsContainer.innerHTML = '';
+
+        const candidates = this.parseDistinctCandidates(sentenceText);
+        if (candidates.length === 0) {
+          chipsContainer.innerHTML = '<span style="font-size:0.85rem;color:var(--color-muted);">抽出できる特徴語がありませんでした。手動入力をご利用ください。</span>';
+        } else {
+          candidates.forEach(word => {
+            const chip = document.createElement('button');
+            chip.className = 'word-select-chip';
+            chip.textContent = word;
+            chip.onclick = () => chip.classList.toggle('selected');
+            chipsContainer.appendChild(chip);
+          });
+        }
+
+        this.pendingLearnAction = {
+          sentenceText,
+          category: newCategory
+        };
+
+        modal.classList.add('active');
+      },
+
+      parseDistinctCandidates(text) {
+        const noise = new Set([
+          'です', 'ます', 'いる', 'ある', 'した', 'れる', 'られる', 'せる', 'させる', 'ない',
+          'もの', 'こと', 'とき', 'これ', 'それ', 'あれ', 'から', 'まで', 'いく', 'くる', 'など'
+        ]);
+        
+        const pattern = /[一-龠]{2,}|[ァ-ヴ]{2,}|[ぁ-ん]{3,}/g;
+        const matches = text.match(pattern) || [];
+        
+        const finalCandidates = new Set();
+        matches.forEach(m => {
+          if (!noise.has(m) && m.length >= 2) {
+            finalCandidates.add(m);
+          }
+        });
+
+        return Array.from(finalCandidates);
+      },
+
+      async closeLearningModal(shouldLearn) {
+        const modal = document.getElementById('modal-auto-learn');
+        modal.classList.remove('active');
+
+        if (shouldLearn && this.pendingLearnAction && this.isOwner && this.currentUser) {
+          const chipsContainer = document.getElementById('learning-word-chips');
+          const customWord = document.getElementById('learning-custom-word').value.trim();
+          
+          const selectedWords = Array.from(chipsContainer.querySelectorAll('.word-select-chip.selected'))
+            .map(chip => chip.textContent);
+
+          if (customWord) {
+            selectedWords.push(customWord);
+          }
+
+          if (selectedWords.length > 0) {
+            for (const word of selectedWords) {
+              await this.db.addDictionaryWord(this.pendingLearnAction.category, word, this.currentUser.uid);
+            }
+            this.showToast(`${selectedWords.length}件を「${this.pendingLearnAction.category}」として学習しました。`);
+            this.updateSettingDictList();
+          }
+        }
+        
+        this.pendingLearnAction = null;
+        this.renderHomeList();
+        this.renderFavList();
+      },
+
+      async updateSettingDictList() {
+        const activeCategory = document.getElementById('dict-cat-selector').value;
+        const listWrapper = document.getElementById('dict-words-list');
+        
+        const fullDict = await this.db.getDictionary();
+        const filtered = fullDict.filter(item => item.category === activeCategory);
+
+        if (filtered.length === 0) {
+          listWrapper.innerHTML = '<p style="text-align:center;padding:12px;font-size:0.85rem;color:var(--color-muted);">学習データはありません。</p>';
+          return;
+        }
+
+        listWrapper.innerHTML = filtered.map(item => {
+          // 管理者のみキーワード削除ボタンを表示
+          const deleteBtnHTML = this.isOwner 
+            ? `<button class="dict-del-btn" onclick="App.handleRemoveKeyword('${item.id}')">削除</button>` 
+            : '';
+          return `
+            <div class="dict-item-row">
+              <span class="dict-word-lbl">${this.escapeHtml(item.word)}</span>
+              ${deleteBtnHTML}
+            </div>
+          `;
+        }).join('');
+      },
+
+      async handleAddKeyword() {
+        if (!this.isOwner || !this.currentUser) {
+          this.showToast('管理者のみキーワード追加が可能です。', 'warning');
+          return;
+        }
+
+        const activeCategory = document.getElementById('dict-cat-selector').value;
+        const input = document.getElementById('new-keyword-input');
+        const word = input.value.trim();
+
+        if (!word) {
+          this.showToast('単語を入力してください。', 'warning');
+          return;
+        }
+
+        await this.db.addDictionaryWord(activeCategory, word, this.currentUser.uid);
+        input.value = '';
+        this.showToast(`「${activeCategory}」に「${word}」を追加しました。`);
+        this.updateSettingDictList();
+      },
+
+      async handleRemoveKeyword(id) {
+        if (!this.isOwner) {
+          this.showToast('管理者のみキーワード削除が可能です。', 'warning');
+          return;
+        }
+
+        await this.db.removeDictionaryWord(id);
+        this.showToast('単語を学習辞書から削除しました。');
+        this.updateSettingDictList();
+      },
+
+      escapeHtml(str) {
+        if (!str) return '';
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+    };
+
+    // Initialize App On Load
+    window.addEventListener('DOMContentLoaded', () => {
+      App.init();
+    });
+  </script>
+</body>
+</html>
